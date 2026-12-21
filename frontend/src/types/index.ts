@@ -22,6 +22,11 @@ export interface AuthenticatedUser {
 }
 
 /**
+ * Alias matching AuthUser convention across auth modules
+ */
+export type AuthUser = AuthenticatedUser;
+
+/**
  * API Error response
  */
 export interface ApiErrorResponse {

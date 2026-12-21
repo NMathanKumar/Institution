@@ -1,181 +1,252 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Input } from '@/components/common';
+import { Alert, Button, Card, Input } from '@/components/common';
+import IdpBrandMark from '@/components/IdpBrandMark';
 import { useAuth } from '@/hooks/useAuth';
-import { AuthUser } from '@/types';
+import signinStudent from '@assets/idp-signin-student.png';
+
+export interface SignInCredentials {
+  email: string;
+  password: string;
+}
+
+export interface SignInProps {
+  onSubmit?: (credentials: SignInCredentials) => Promise<void>;
+  onForgotPassword?: () => void;
+  onRequestAccess?: () => void;
+}
+
+interface FieldErrors {
+  email?: string;
+  password?: string;
+}
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateCredentials(email: string, password: string): FieldErrors {
+  const errors: FieldErrors = {};
+  const trimmedEmail = email.trim();
+
+  if (!trimmedEmail) {
+    errors.email = 'Work email is required';
+  } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+    errors.email = 'Please enter a valid work email address';
+  }
+
+  if (!password) {
+    errors.password = 'Password is required';
+  }
+
+  return errors;
+}
 
 /**
- * SignIn Component
- * 
- * Institution Portal login page.
- * Allows institution admins and staff to sign in with email/password.
- * 
- * Features:
- * - Email & password input fields
- * - Form validation
- * - Loading state during submission
- * - Error handling and display
- * - Sign Up and Forgot Password links
- * - Responsive design for desktop/mobile
- * 
- * Flow:
- * 1. User enters email and password
- * 2. Click "Sign In" button
- * 3. Credentials validated
- * 4. On success: User authenticated and redirected to /dashboard
- * 5. On error: Error message displayed, user can retry
+ * SignIn Component (MSP-345)
+ *
+ * Results Service Portal sign-in screen aligned with the IDP Test Taker UI
+ * and Institution design system. Authentication execution is delegated to an
+ * independent handler or AuthContext boundary without local fake login.
  */
-export const SignIn: React.FC = () => {
+export const SignIn: React.FC<SignInProps> = ({ onSubmit, onForgotPassword, onRequestAccess }) => {
   const navigate = useNavigate();
-  const { setAuthenticatedUser, setError } = useAuth();
+  const { signIn } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setLocalError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
 
-  /**
-   * Handle form submission
-   * 
-   * TODO: Integrate with AWS Amplify authService.signIn()
-   * Currently demonstrates flow with mock authentication
-   */
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextEmail = e.target.value;
+    setEmail(nextEmail);
+    if (fieldErrors.email) {
+      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+    }
+    if (formError) {
+      setFormError(null);
+    }
+  };
+
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nextPassword = e.target.value;
+    setPassword(nextPassword);
+    if (fieldErrors.password) {
+      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+    }
+    if (formError) {
+      setFormError(null);
+    }
+  };
+
+  const handleForgotPasswordClick = () => {
+    setFormError(null);
+    if (onForgotPassword) {
+      onForgotPassword();
+      return;
+    }
+    navigate('/forget-password');
+  };
+
+  const handleRequestAccessClick = () => {
+    setFormError(null);
+    if (onRequestAccess) {
+      onRequestAccess();
+      return;
+    }
+    navigate('/request-access');
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLocalError('');
+    setFormError(null);
 
-    // Validation
-    if (!email || !password) {
-      setLocalError('Email and password are required');
+    const errors = validateCredentials(email, password);
+    if (errors.email || errors.password) {
+      setFieldErrors(errors);
       return;
     }
 
-    setIsLoading(true);
+    setFieldErrors({});
+    setIsSubmitting(true);
 
     try {
-      // TODO: Replace with actual authService.signIn(email, password)
-      // For now, demonstrate the flow with mock data
-      const mockUser: AuthUser = {
-        username: email.split('@')[0],
-        email,
-        attributes: {
-          'email_verified': 'true',
-        },
+      const credentials: SignInCredentials = {
+        email: email.trim(),
+        password,
       };
 
-      setAuthenticatedUser(mockUser);
-      navigate('/dashboard');
+      if (onSubmit) {
+        await onSubmit(credentials);
+      } else {
+        await signIn(credentials);
+      }
+
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Sign in failed. Please try again.';
-      setLocalError(errorMessage);
-      setError(errorMessage);
+      const errorMessage =
+        err instanceof Error ? err.message : 'Unable to sign in. Please try again.';
+      setFormError(errorMessage);
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-surface-brand to-surface flex items-center justify-center px-4">
-      <div className="w-full max-w-md space-y-8">
-        {/* Logo & Header */}
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-text-primary mb-2">IDP Institution Portal</h1>
-          <p className="text-text-secondary">Sign in to manage tests and results</p>
-        </div>
+    <div className="min-h-screen w-full flex flex-col md:flex-row bg-surface-auth overflow-x-hidden">
+      {/* Left Illustration Panel: Hidden on mobile, 45% on desktop */}
+      <div className="hidden md:flex md:w-[45%] flex-col justify-center items-center p-6 md:p-10 relative overflow-hidden bg-surface-auth">
+        <div className="absolute top-[-60px] left-[-60px] w-[280px] h-[280px] rounded-full bg-white/10" />
+        <div className="absolute bottom-[-40px] right-[-40px] w-[200px] h-[200px] rounded-full bg-white/[0.08]" />
+        <img
+          src={signinStudent}
+          alt="Institution representative holding a tablet"
+          className="max-w-[496px] w-full h-auto object-contain relative z-10"
+        />
+      </div>
 
-        {/* Sign In Card */}
-        <div className="bg-surface rounded-lg shadow-md p-8 space-y-6">
-          {/* Error Alert */}
-          {error && (
-            <div className="bg-error-background border border-error-text rounded-md p-4">
-              <p className="text-error-text text-sm">{error}</p>
+      {/* Right Form Panel: Full width on mobile, 55% on desktop */}
+      <div className="w-full md:w-[55%] flex flex-col justify-center items-center p-4 sm:p-6 md:p-9 bg-surface-auth min-h-screen md:min-h-auto">
+        <Card
+          bordered
+          padding="lg"
+          shadow="lg"
+          className="w-full max-w-[590px] px-5 sm:px-7 md:px-[44px] py-7 sm:py-8 md:py-[40px] rounded-lg md:rounded-[20px] border-border-alt shadow-[0_16px_45px_rgba(35,45,63,0.12)]"
+        >
+          {/* Header */}
+          <div className="mb-6 md:mb-[28px] text-center">
+            <IdpBrandMark className="mb-3" />
+            <h1 className="text-xl sm:text-2xl md:text-[24px] font-black text-ink m-0 leading-tight">
+              Results Service Portal
+            </h1>
+          </div>
+
+          {/* Form Error Alert */}
+          {formError && (
+            <div className="mb-4">
+              <Alert variant="error" closeable={false}>
+                {formError}
+              </Alert>
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Email Input */}
-            <div>
-              <Input
-                label="Email Address"
-                type="email"
-                name="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@institution.edu"
-                error={error && !email ? 'Email is required' : ''}
-                required
-              />
-            </div>
+          <form onSubmit={handleSubmit} noValidate>
+            <Input
+              id="signin-email"
+              name="email"
+              type="email"
+              label="Work email"
+              value={email}
+              onChange={handleEmailChange}
+              placeholder="you@institution.edu"
+              error={fieldErrors.email}
+              disabled={isSubmitting}
+              autoComplete="email"
+            />
 
-            {/* Password Input */}
-            <div>
-              <Input
-                label="Password"
-                type="password"
-                name="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                error={error && !password ? 'Password is required' : ''}
-                required
-              />
-            </div>
+            <Input
+              id="signin-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              label="Password"
+              value={password}
+              onChange={handlePasswordChange}
+              placeholder="Enter password"
+              error={fieldErrors.password}
+              disabled={isSubmitting}
+              autoComplete="current-password"
+              containerClassName="mb-5"
+              labelAction={
+                <button
+                  type="button"
+                  onClick={handleForgotPasswordClick}
+                  disabled={isSubmitting}
+                  className="text-[12px] text-brand-primary bg-transparent border-none cursor-pointer font-bold p-0 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap hover:underline"
+                >
+                  Forgot password?
+                </button>
+              }
+              endAdornment={
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  disabled={isSubmitting}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="bg-transparent border-none cursor-pointer text-[11px] text-slate font-bold font-sans p-0 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap hover:text-ink"
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              }
+            />
 
-            {/* Forgot Password Link */}
-            <div className="text-right">
-              <a href="#" className="text-text-secondary hover:text-brand-primary text-sm transition-colors">
-                Forgot password?
-              </a>
-            </div>
-
-            {/* Sign In Button */}
             <Button
               type="submit"
               variant="primary"
               size="lg"
               fullWidth
-              isLoading={isLoading}
-              disabled={isLoading}
+              isLoading={isSubmitting}
+              className="mb-4 py-[13px] rounded-[10px] font-black"
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              Sign in
             </Button>
           </form>
 
-          {/* Divider */}
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-border-subtle"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-surface text-text-muted">New to Institution Portal?</span>
-            </div>
+          {/* Request Access Link */}
+          <div className="text-center text-[12px] text-slate">
+            Don&apos;t have access?{' '}
+            <button
+              type="button"
+              onClick={handleRequestAccessClick}
+              disabled={isSubmitting}
+              className="text-[12px] text-brand-primary bg-transparent border-none cursor-pointer font-bold p-0 disabled:cursor-not-allowed disabled:opacity-60 hover:underline"
+            >
+              Request access
+            </button>
           </div>
-
-          {/* Sign Up Link */}
-          <div className="text-center">
-            <p className="text-text-secondary">
-              Don't have an account?{' '}
-              <a href="/signup" className="text-brand-primary hover:text-brand-primary-hover font-medium transition-colors">
-                Request Access
-              </a>
-            </p>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="text-center text-text-muted text-xs">
-          <p>
-            By signing in, you agree to our{' '}
-            <a href="#" className="text-brand-primary hover:underline">
-              Terms of Service
-            </a>
-            {' '}&{' '}
-            <a href="#" className="text-brand-primary hover:underline">
-              Privacy Policy
-            </a>
-          </p>
-        </div>
+        </Card>
       </div>
     </div>
   );

@@ -1,9 +1,17 @@
-import React, { createContext, useState, useEffect, ReactNode } from 'react';
-import { AuthUser, ApiErrorResponse } from '@/types';
+import React, { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { isCognitoConfigured } from '@/config/awsConfig';
+import { authGetCurrentUser, authSignIn, authSignOut } from '@/services/auth/authService';
+import { AuthUser } from '@/types';
+
+export interface SignInCredentials {
+  email: string;
+  password: string;
+}
 
 /**
  * Auth Context Interface
- * Manages authentication state across the application
+ * Manages in-memory authentication state across the application without
+ * storing credentials or fake session tokens in browser storage.
  */
 export interface AuthContextType {
   authenticatedUser: AuthUser | null;
@@ -12,74 +20,83 @@ export interface AuthContextType {
   setAuthenticatedUser: (user: AuthUser | null) => void;
   setError: (error: string | null) => void;
   clearError: () => void;
+  signIn: (credentials: SignInCredentials) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
-/**
- * Create Auth Context with default undefined
- * Type assertion required; actual value provided by AuthProvider
- */
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-/**
- * AuthProvider Component
- * 
- * Wraps the application and provides authentication state to all child components.
- * 
- * Features:
- * - Session persistence in localStorage
- * - Initial session validation on app load
- * - Centralized error state
- * - Type-safe context usage
- * 
- * @param children - React child components
- */
 export interface AuthProviderProps {
   children: ReactNode;
+  onAuthenticate?: (credentials: SignInCredentials) => Promise<AuthUser>;
 }
 
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children, onAuthenticate }) => {
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !onAuthenticate && isCognitoConfigured());
   const [error, setError] = useState<string | null>(null);
 
-  /**
-   * Initialize auth on component mount
-   * Checks for existing session in localStorage
-   */
   useEffect(() => {
-    const initializeAuth = async () => {
+    if (onAuthenticate || !isCognitoConfigured()) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const restoreSession = async () => {
       try {
-        setIsLoading(true);
-        const storedUser = localStorage.getItem('authUser');
-        
-        if (storedUser) {
-          const user = JSON.parse(storedUser) as AuthUser;
-          setAuthenticatedUser(user);
+        const currentUser = await authGetCurrentUser();
+        if (!cancelled) {
+          setAuthenticatedUser(currentUser);
         }
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : 'Session initialization failed';
-        setError(errorMessage);
-        localStorage.removeItem('authUser');
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
-    initializeAuth();
-  }, []);
+    void restoreSession();
 
-  /**
-   * Persist authenticated user to localStorage
-   */
-  useEffect(() => {
-    if (authenticatedUser) {
-      localStorage.setItem('authUser', JSON.stringify(authenticatedUser));
-    } else {
-      localStorage.removeItem('authUser');
+    return () => {
+      cancelled = true;
+    };
+  }, [onAuthenticate]);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  const signIn = useCallback(
+    async (credentials: SignInCredentials) => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const user = onAuthenticate
+          ? await onAuthenticate(credentials)
+          : await authSignIn(credentials.email, credentials.password);
+        setAuthenticatedUser(user);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Unable to sign in. Please check your credentials.';
+        setError(message);
+        throw new Error(message);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [onAuthenticate]
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      if (!onAuthenticate && isCognitoConfigured()) {
+        await authSignOut();
+      }
+    } finally {
+      setAuthenticatedUser(null);
+      setError(null);
     }
-  }, [authenticatedUser]);
-
-  const clearError = () => setError(null);
+  }, [onAuthenticate]);
 
   const value: AuthContextType = {
     authenticatedUser,
@@ -88,6 +105,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setAuthenticatedUser,
     setError,
     clearError,
+    signIn,
+    signOut,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

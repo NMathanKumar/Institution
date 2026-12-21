@@ -1,11 +1,18 @@
 /* Global Styles Entry Point - IDP Institution Results Service */
-/* Reused design system from IDP English Test Taker */
+/* Aligned with IDP design system (Farro headings, Inter body/UI, brand orange tokens) */
 
 @import './variables.css';
 @import './tailwind.css';
 
 /* Import fonts from Figma design system */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Farro:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+@font-face {
+  font-family: 'Farro';
+  src: url('https://static.figma.com/font/Farro-Regular_1') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+}
 
 /* Base element resets and styles */
 @layer base {
@@ -91,5 +98,236 @@
   ul,
   ol {
     @apply list-inside;
+  }
+
+  li {
+    @apply mb-1;
+  }
+
+  table {
+    @apply border-collapse w-full;
+  }
+
+  th,
+  td {
+    @apply text-left p-2 border-b border-[var(--color-border-subtle)];
+  }
+
+  th {
+    @apply font-bold bg-[var(--color-muted)];
+  }
+
+  /* Accessibility */
+  :focus {
+    outline: none !important;
+  }
+
+  ::placeholder {
+    @apply text-gray-500 opacity-100;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: 'Inter', var(--font-family-base);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: 'Farro', sans-serif;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: 'Inter', var(--font-family-base);
+}
+
+button,
+a {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+button:not(:disabled):active,
+a:active {
+  transform: translateY(1px);
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(var(--brand-primary-rgb), 0.22);
+  outline-offset: 2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-brand-orange) !important;
+  box-shadow: 0 0 0 3px rgba(var(--brand-primary-rgb), 0.1);
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 2px;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Utility Classes */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Browser Autofill Input Styling */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:focus-visible {
+  -webkit-text-fill-color: var(--color-ink) !important;
+  font-weight: 500;
+}
+
+input:-webkit-autofill {
+  -webkit-box-shadow: inset 0 0 0 1000px white !important;
+}
+
+input:-moz-autofill {
+  color: var(--color-ink) !important;
+  font-weight: 500;
+}
+
+:root {
+  --border: var(--color-border);
+  --muted: var(--color-muted);
+}
+
+/* Accordion/FAQ buttons - suppress orange focus highlights */
+.app-shell button[aria-expanded]:focus-visible,
+button[aria-expanded],
+button[aria-expanded]:focus,
+button[aria-expanded]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Checkboxes - keep brand accent, remove outer focus shadow */
+input[type='checkbox'] {
+  accent-color: var(--color-brand-orange) !important;
+}
+
+input[type='checkbox']:focus,
+input[type='checkbox']:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Tablet responsive (769px to 1024px) */
+@media (max-width: 1024px) and (min-width: 769px) {
+  .app-main {
+    padding: 32px clamp(20px, 4vw, 40px);
+  }
+}
+
+/* Large devices responsive (1441px+) */
+@media (min-width: 1441px) {
+  .app-main {
+    padding: 36px clamp(40px, 8vw, 80px);
+  }
+}
+
+/* Extra small devices (under 480px) */
+@media (max-width: 480px) {
+  body {
+    font-size: 14px;
+  }
+
+  h1 {
+    font-size: 20px !important;
+  }
+
+  h2 {
+    font-size: 18px !important;
+  }
+
+  .app-main {
+    padding: 16px 12px;
+  }
+
+  button {
+    padding: 11px 12px;
+    font-size: 13px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* Prevent zoom on iOS */
+  }
+}
+
+/* Small devices (481px to 768px) */
+@media (max-width: 768px) and (min-width: 481px) {
+  body {
+    font-size: 15px;
+  }
+
+  h1 {
+    font-size: 24px !important;
+  }
+
+  h2 {
+    font-size: 20px !important;
+  }
+
+  .app-main {
+    padding: 20px 16px 88px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* Prevent zoom on iOS */
   }
 }
