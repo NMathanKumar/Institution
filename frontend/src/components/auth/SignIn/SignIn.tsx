@@ -86,7 +86,7 @@ export const SignIn: React.FC<SignInProps> = ({ onSubmit, onForgotPassword, onRe
       onForgotPassword();
       return;
     }
-    navigate('/forget-password');
+    void navigate('/forget-password');
   };
 
   const handleRequestAccessClick = () => {
@@ -95,7 +95,7 @@ export const SignIn: React.FC<SignInProps> = ({ onSubmit, onForgotPassword, onRe
       onRequestAccess();
       return;
     }
-    navigate('/request-access');
+    void navigate('/request-access');
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -123,7 +123,7 @@ export const SignIn: React.FC<SignInProps> = ({ onSubmit, onForgotPassword, onRe
         await signIn(credentials);
       }
 
-      navigate('/dashboard', { replace: true });
+      void navigate('/dashboard', { replace: true });
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Unable to sign in. Please try again.';
