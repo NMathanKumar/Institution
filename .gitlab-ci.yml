@@ -1,5 +1,14 @@
-# CI/CD for iet-ui-institution (Vite + React SPA under frontend/).
+# CI/CD for iet-ui-institution (Vite + React SPA) — Trunk-Based model.
+#
+# The SPA is built with `vite build` into dist/. Quality checks (typecheck, lint, unit tests)
+# run on all branches and merge requests. The build job produces the dist/ artifact.
+#
+# NOTE: This is a frontend-only CI pipeline. No AWS CDK infrastructure, no deployments.
+# Deployment configuration will be added in a future phase.
 
+# Pipeline creation rules: build on branch pushes and on merge requests, but avoid duplicate
+# (detached MR + branch) pipelines — when an MR is open for a branch, the branch-push pipeline
+# is skipped in favour of the MR pipeline.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -23,12 +32,13 @@ default:
   cache:
     key:
       files:
-        - frontend/package-lock.json
+        - package-lock.json
     paths:
-      - frontend/.npm/
+      - .npm/
 
 variables:
   GIT_DEPTH: 0
+  DEFAULT_BRANCH: develop
 
 stages:
   - quality_checks
@@ -37,6 +47,9 @@ stages:
 # Reusable fragments
 # ---------------------------------------------------------------------------
 
+# Quality checks run on merge requests AND on any branch pipeline so a feature branch produces a
+# real pipeline. $CI_COMMIT_BRANCH is set for branch pipelines but not for MR (detached) pipelines,
+# so the first rule covers MRs and the second covers branches.
 .on_mr_or_branch:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -50,7 +63,6 @@ typecheck:
   stage: quality_checks
   extends: .on_mr_or_branch
   before_script:
-    - cd frontend
     - npm ci --cache .npm --prefer-offline
   script:
     - npm run typecheck
@@ -59,7 +71,6 @@ lint:
   stage: quality_checks
   extends: .on_mr_or_branch
   before_script:
-    - cd frontend
     - npm ci --cache .npm --prefer-offline
   script:
     - npm run lint
@@ -68,28 +79,31 @@ unit_test:
   stage: quality_checks
   extends: .on_mr_or_branch
   before_script:
-    - cd frontend
     - npm ci --cache .npm --prefer-offline
+  # Runs Jest with coverage (jest.config.cjs: coverageDirectory "coverage", reporters include
+  # lcov) so coverage/lcov.info is published for SonarQube (sonar.javascript.lcov.reportPaths).
   script:
     - npm run test:coverage
+  # Parses the "All files" line of Jest's text coverage table (line coverage column).
   coverage: '/All files[^|]*\|[^|]*\|[^|]*\|[^|]*\|\s*([\d.]+)/'
   artifacts:
     name: jest-coverage
+    # Jest writes coverage even when a test fails; keep it so the report is still inspectable.
     when: always
     paths:
-      - frontend/coverage/
+      - coverage/
     expire_in: 1 day
 
+# Build the SPA. The dist/ artifact proves the production build is green.
 build:
   stage: quality_checks
   extends: .on_mr_or_branch
   before_script:
-    - cd frontend
     - npm ci --cache .npm --prefer-offline
   script:
     - npm run build
   artifacts:
     name: spa-dist
     paths:
-      - frontend/dist/
+      - dist/
     expire_in: 1 day
