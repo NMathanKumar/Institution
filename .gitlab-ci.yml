@@ -1,10 +1,29 @@
-# CI/CD for iet-ui-institution (Vite + React SPA) — Trunk-Based model.
+# CI/CD for iet-ui-institution (Vite + React SPA, deployed with AWS CDK v2) — Trunk-Based model.
 #
-# The SPA is built with `vite build` into dist/. Quality checks (typecheck, lint, unit tests)
-# run on all branches and merge requests. The build job produces the dist/ artifact.
+# The SPA is built with `vite build` into dist/, then deployed by CDK: a private S3 bucket
+# (no public access) served through a CloudFront distribution via Origin Access Control (OAC),
+# with a friendly Route53 domain (institution.dev-iet.idp.com) and a us-east-1 ACM certificate.
+# CDK's BucketDeployment uploads dist/ and invalidates the CloudFront cache on every deploy.
 #
-# NOTE: This is a frontend-only CI pipeline. No AWS CDK infrastructure, no deployments.
-# Deployment configuration will be added in a future phase.
+# NOTE: CDK reads dist/ at synth time (BucketDeployment Source.asset), so every CDK job
+# (synth/diff/deploy) builds the SPA first.
+#
+# AUTH: GitLab OIDC (assume-role-with-web-identity). Each stage assumes
+#   arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ENV}-gitlab-IAC-role
+# via the AWS SDK web-identity token file. No static keys, no `aws` CLI in the image.
+#
+# Required CI/CD variables (Settings -> CI/CD -> Variables), protected on the default branch:
+#   AWS_ACCOUNT_ID         per-environment account id (scope dev/sit/uat/production).
+#                          dev = 046056637293. Set sit/uat/prod to their own account ids.
+#   AWS_DEFAULT_REGION_SG  ap-southeast-1 (Singapore) — defaulted below; verify/override in GitLab CI/CD Variables.
+# Each environment account must have role <env>-gitlab-IAC-role trusting the GitLab
+# OIDC provider (aud https://gitlab.com, sub project_path:idp-education/*). dev exists.
+#
+# NOTE: the CloudFront cert lives in us-east-1 (CDK cross-region reference). The IAC role must be
+# allowed to act in us-east-1 as well as ap-southeast-1.
+#
+# PREREQUISITE (manual, owned by CloudOps): both regions (ap-southeast-1 and us-east-1) must be
+# CDK-bootstrapped in each account before the deploy jobs run. The pipeline does NOT bootstrap.
 
 # Pipeline creation rules: build on branch pushes and on merge requests, but avoid duplicate
 # (detached MR + branch) pipelines — when an MR is open for a branch, the branch-push pipeline
@@ -38,14 +57,37 @@ default:
 
 variables:
   GIT_DEPTH: 0
-  DEFAULT_BRANCH: develop
+  # dev account id; override per-scope (sit/uat/production) in CI/CD variables.
+  AWS_ACCOUNT_ID: "046056637293"
+  # Singapore region; verify/override in GitLab CI/CD Variables if scoped per environment.
+  AWS_DEFAULT_REGION_SG: "ap-southeast-1"
 
 stages:
   - quality_checks
+  - diff
+  - deploy_dev
 
 # ---------------------------------------------------------------------------
 # Reusable fragments
 # ---------------------------------------------------------------------------
+
+# AWS access via GitLab OIDC. A job that extends this must set ENV (dev/sit/uat/prd).
+# The AWS SDK that CDK uses assumes arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ENV}-gitlab-IAC-role
+# from the web-identity env vars below — no `aws` CLI in the image, so nothing is installed and
+# no STS call runs in the shell. The SDK calls AssumeRoleWithWebIdentity itself using the token file.
+.aws_oidc:
+  id_tokens:
+    AWS_OIDC_TOKEN:
+      aud: "https://gitlab.com"
+  variables:
+    AWS_ROLE_ARN: arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ENV}-gitlab-IAC-role
+    AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws_oidc_token
+    AWS_ROLE_SESSION_NAME: GitLabRunner-${CI_PROJECT_ID}-${CI_PIPELINE_ID}
+    AWS_DEFAULT_REGION: $AWS_DEFAULT_REGION_SG
+  before_script:
+    - echo "Assuming ${AWS_ROLE_ARN} via OIDC (SDK web identity)"
+    - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - npm ci --cache .npm --prefer-offline
 
 # Quality checks run on merge requests AND on any branch pipeline so a feature branch produces a
 # real pipeline. $CI_COMMIT_BRANCH is set for branch pipelines but not for MR (detached) pipelines,
@@ -55,8 +97,17 @@ stages:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
 
+.on_merge_request:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Uses GitLab's predefined $CI_DEFAULT_BRANCH so deploys follow the GitLab repository's configured default branch.
+.on_default_branch:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+
 # ---------------------------------------------------------------------------
-# stage: quality_checks  (merge requests + branch pushes)
+# stage: quality_checks  (merge requests + branch pushes) — no AWS creds needed
 # ---------------------------------------------------------------------------
 
 typecheck:
@@ -94,7 +145,8 @@ unit_test:
       - coverage/
     expire_in: 1 day
 
-# Build the SPA. The dist/ artifact proves the production build is green.
+# Build the SPA. The dist/ artifact is reused by the CDK jobs (synth/diff/deploy) so they don't
+# rebuild from scratch, and it proves the production build is green.
 build:
   stage: quality_checks
   extends: .on_mr_or_branch
@@ -107,3 +159,59 @@ build:
     paths:
       - dist/
     expire_in: 1 day
+
+# CDK synth of the dev stacks. Reuses the built dist/ from the build job (BucketDeployment reads it).
+synth:
+  stage: quality_checks
+  extends: .on_mr_or_branch
+  needs:
+    - build
+  before_script:
+    - npm ci --cache .npm --prefer-offline
+  script:
+    # Reuse the build job's dist/ artifact; rebuild only if dist/index.html is missing from this job's workspace.
+    - test -f dist/index.html || npm run build
+    - npm run synth:dev
+  artifacts:
+    name: cdk-template
+    paths:
+      - cdk.out/
+    expire_in: 1 day
+
+# ---------------------------------------------------------------------------
+# stage: diff  (merge requests) — read-only preview against dev (OIDC)
+# ---------------------------------------------------------------------------
+
+cdk_diff_dev:
+  stage: diff
+  extends:
+    - .aws_oidc
+    - .on_merge_request
+  # BucketDeployment (infra/site-stack.ts) reads dist/ at synth time. Reuse the build job's
+  # dist/ artifact; if dist/index.html is missing from this job's workspace, build it here
+  # so cdk diff does not fail with CannotFindAsset.
+  needs:
+    - job: build
+      artifacts: true
+  variables:
+    ENV: dev
+  script:
+    - test -f dist/index.html || npm run build
+    - npm run diff:dev
+
+# ---------------------------------------------------------------------------
+# stage: deploy_dev  (default branch push) — OIDC
+# deploy:dev runs `npm run build && cdk deploy`, so dist/ is produced in-job.
+# ---------------------------------------------------------------------------
+
+deploy_dev:
+  stage: deploy_dev
+  extends:
+    - .aws_oidc
+    - .on_default_branch
+  environment:
+    name: dev
+  variables:
+    ENV: dev
+  script:
+    - npm run deploy:dev -- --require-approval never
