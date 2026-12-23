@@ -5,6 +5,7 @@ import {
   ICON_SUITE_TYPOGRAPHY,
   IDP_INTERFACE_ICONS,
   IDP_SEMANTIC_ICON_MAP,
+  resolveDefaultIconVariant,
   resolveMaterialSymbolName,
   type IconName,
 } from '@components/common/Icon';
@@ -20,10 +21,11 @@ describe('Icon component (IDP English Test Icon Suite)', () => {
       fontFamily: "'Public Sans', sans-serif",
       iconFamily: "'Material Symbols Rounded'",
     });
+    expect(Object.values(IDP_SEMANTIC_ICON_MAP)).not.toContain('headphones');
   });
 
   it.each([
-    ['listening', 'headphones'],
+    ['listening', 'volume_up'],
     ['speaking', 'mic'],
     ['reading', 'menu_book'],
     ['writing', 'edit'],
@@ -57,6 +59,24 @@ describe('Icon component (IDP English Test Icon Suite)', () => {
     expect(el).toHaveAttribute('data-icon', glyph);
   });
 
+  it('resolves legacy alias "layers" to "stacks"', () => {
+    expect(resolveMaterialSymbolName('layers')).toBe('stacks');
+    render(<Icon name="layers" data-testid="layers-alias" />);
+    const el = screen.getByTestId('layers-alias');
+    expect(el).toHaveAttribute('data-icon', 'stacks');
+    expect(el).toHaveTextContent('stacks');
+  });
+
+  it('uses Figma defaults of 32px, #333F48 primary color, and optical size 24', () => {
+    render(<Icon name="listening" data-testid="default-icon" />);
+    const el = screen.getByTestId('default-icon');
+    expect(el).toHaveStyle({ fontSize: '32px', width: '32px', height: '32px', color: '#333F48' });
+    expect(el.style.fontVariationSettings).toContain("'FILL' 0");
+    expect(el.style.fontVariationSettings).toContain("'wght' 400");
+    expect(el.style.fontVariationSettings).toContain("'GRAD' 0");
+    expect(el.style.fontVariationSettings).toContain("'opsz' 24");
+  });
+
   it('supports configurable numeric and string sizes', () => {
     const { rerender } = render(<Icon name="listening" size={24} data-testid="sized-icon" />);
     let el = screen.getByTestId('sized-icon');
@@ -67,8 +87,8 @@ describe('Icon component (IDP English Test Icon Suite)', () => {
     expect(el).toHaveStyle({ fontSize: '1.5rem', width: '1.5rem', height: '1.5rem' });
   });
 
-  it('supports tone tokens and explicit color overrides', () => {
-    const { rerender } = render(<Icon name="verified_results" data-testid="colored-icon" />);
+  it('supports inherit tone, secondary tone, and explicit color overrides', () => {
+    const { rerender } = render(<Icon name="verified_results" tone="inherit" data-testid="colored-icon" />);
     let el = screen.getByTestId('colored-icon');
     expect(el.style.color).toBe('');
 
@@ -92,9 +112,23 @@ describe('Icon component (IDP English Test Icon Suite)', () => {
     expect(el).toHaveStyle({ color: 'rgb(235, 121, 0)' });
   });
 
-  it('supports outlined (FILL 0) and filled (FILL 1) variants', () => {
-    const { rerender } = render(<Icon name="check" data-testid="variant-icon" />);
+  it('defaults Play and Stop to filled variants while keeping other icons outlined unless overridden', () => {
+    expect(resolveDefaultIconVariant('play_arrow')).toBe('filled');
+    expect(resolveDefaultIconVariant('stop_circle')).toBe('filled');
+    expect(resolveDefaultIconVariant('check')).toBe('outlined');
+
+    const { rerender } = render(<Icon name="play_arrow" data-testid="variant-icon" />);
     let el = screen.getByTestId('variant-icon');
+    expect(el).toHaveAttribute('data-variant', 'filled');
+    expect(el.style.fontVariationSettings).toContain("'FILL' 1");
+
+    rerender(<Icon name="stop_circle" data-testid="variant-icon" />);
+    el = screen.getByTestId('variant-icon');
+    expect(el).toHaveAttribute('data-variant', 'filled');
+    expect(el.style.fontVariationSettings).toContain("'FILL' 1");
+
+    rerender(<Icon name="play_arrow" variant="outlined" data-testid="variant-icon" />);
+    el = screen.getByTestId('variant-icon');
     expect(el).toHaveAttribute('data-variant', 'outlined');
     expect(el.style.fontVariationSettings).toContain("'FILL' 0");
 

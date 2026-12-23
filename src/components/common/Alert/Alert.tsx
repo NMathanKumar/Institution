@@ -22,8 +22,8 @@ export interface AlertProps {
 }
 
 const iconMap: Record<AlertVariant, React.ReactNode> = {
-  info: <Icon name="info" size={20} />,
-  success: <Icon name="check" size={20} />,
+  info: <Icon name="info" size={20} tone="inherit" />,
+  success: <Icon name="check" size={20} tone="inherit" />,
   warning: (
     <svg
       width="20"
@@ -36,7 +36,7 @@ const iconMap: Record<AlertVariant, React.ReactNode> = {
       <path d="M10 2L2 16h16L10 2zm0 13a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0-7a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1z" />
     </svg>
   ),
-  error: <Icon name="close" size={20} />,
+  error: <Icon name="close" size={20} tone="inherit" />,
 };
 
 const getAlertClasses = (variant: AlertVariant): string => {
@@ -90,7 +90,7 @@ export const Alert: React.FC<AlertProps> = ({
           onClick={onClose}
           aria-label="Close alert"
         >
-          <Icon name="close" size={16} />
+          <Icon name="close" size={16} tone="inherit" />
         </button>
       )}
     </div>

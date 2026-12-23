@@ -16,8 +16,8 @@ export const ICON_SUITE_TYPOGRAPHY = {
 
 /** Domain-specific icon mappings from the IDP English Test Icon Suite specification. */
 export const IDP_SEMANTIC_ICON_MAP = {
-  // English language skills
-  listening: 'headphones',
+  // English language skills (Listening uses approved audio glyph 'volume_up')
+  listening: 'volume_up',
   speaking: 'mic',
   reading: 'menu_book',
   writing: 'edit',
@@ -59,22 +59,47 @@ export const IDP_INTERFACE_ICONS = [
   'download',
   'description',
   'laptop_mac',
-  'layers',
+  'stacks',
 ] as const;
+
+export const LEGACY_ICON_ALIASES = {
+  layers: 'stacks',
+} as const satisfies Record<string, MaterialSymbolIconName>;
 
 export type SemanticIconName = keyof typeof IDP_SEMANTIC_ICON_MAP;
 export type SemanticMaterialSymbolName = (typeof IDP_SEMANTIC_ICON_MAP)[SemanticIconName];
 export type InterfaceIconName = (typeof IDP_INTERFACE_ICONS)[number];
 export type MaterialSymbolIconName = SemanticMaterialSymbolName | InterfaceIconName;
-export type IconName = SemanticIconName | MaterialSymbolIconName;
+export type LegacyIconAliasName = keyof typeof LEGACY_ICON_ALIASES;
+export type IconName = SemanticIconName | MaterialSymbolIconName | LegacyIconAliasName;
 
 export type IconVariant = 'outlined' | 'filled';
 export type IconTone = 'inherit' | 'primary' | 'secondary';
 
-/** Resolves either a semantic suite key or a direct Material Symbols glyph name to its ligature. */
+/** Centralised default fill variants where the Figma spec mandates filled glyphs. */
+export const IDP_DEFAULT_ICON_VARIANTS: Partial<Record<MaterialSymbolIconName, IconVariant>> = {
+  play_arrow: 'filled',
+  stop_circle: 'filled',
+};
+
+export const ICON_SUITE_METRICS = {
+  iconSize: 32,
+  defaultOpticalSize: 24,
+} as const;
+
+/** Resolves either a semantic suite key, legacy alias, or direct Material Symbols glyph name to its ligature. */
 export function resolveMaterialSymbolName(name: IconName): MaterialSymbolIconName {
   if (name in IDP_SEMANTIC_ICON_MAP) {
     return IDP_SEMANTIC_ICON_MAP[name as SemanticIconName];
   }
+  if (name in LEGACY_ICON_ALIASES) {
+    return LEGACY_ICON_ALIASES[name as LegacyIconAliasName];
+  }
   return name as MaterialSymbolIconName;
+}
+
+/** Resolves the default Material Symbols FILL variant for an icon identifier. */
+export function resolveDefaultIconVariant(name: IconName): IconVariant {
+  const glyph = resolveMaterialSymbolName(name);
+  return IDP_DEFAULT_ICON_VARIANTS[glyph] ?? 'outlined';
 }

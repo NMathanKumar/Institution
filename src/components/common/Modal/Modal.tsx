@@ -170,7 +170,7 @@ export const Modal: React.FC<ModalProps> = ({
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <Icon name="close" size={16} />
+              <Icon name="close" size={16} tone="inherit" />
             </button>
           </div>
         )}

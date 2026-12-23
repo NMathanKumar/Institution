@@ -5,6 +5,8 @@
   --idp-icon-secondary: #525C63;
   --idp-icon-divider: #D6D9DA;
   --idp-icon-font-family: 'Public Sans', sans-serif;
+  font-family: var(--idp-icon-font-family);
+  color: var(--idp-icon-primary);
 }
 
 .material-symbols-rounded {

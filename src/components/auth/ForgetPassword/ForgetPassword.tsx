@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, Input } from '@/components/common';
+import { Alert, Button, Card, Icon, Input } from '@/components/common';
 import IdpBrandMark from '@/components/IdpBrandMark';
 import { authResetPassword } from '@/services/auth/authService';
 import signinStudent from '@assets/idp-signin-student.png';
@@ -155,9 +155,10 @@ export const ForgetPassword: React.FC<ForgetPasswordProps> = ({ onSubmit }) => {
 
               <Link
                 to="/signin"
-                className="text-xs text-slate font-semibold no-underline hover:text-ink transition-colors"
+                className="inline-flex items-center justify-center gap-1 text-xs text-slate font-semibold no-underline hover:text-ink transition-colors"
               >
-                ← Back to sign in
+                <Icon name="arrow_back" size={14} tone="inherit" />
+                <span>Back to sign in</span>
               </Link>
             </div>
           ) : (
@@ -192,9 +193,10 @@ export const ForgetPassword: React.FC<ForgetPasswordProps> = ({ onSubmit }) => {
               <div className="text-center">
                 <Link
                   to="/signin"
-                  className="text-xs text-slate font-semibold no-underline hover:text-ink transition-colors"
+                  className="inline-flex items-center justify-center gap-1 text-xs text-slate font-semibold no-underline hover:text-ink transition-colors"
                 >
-                  ← Back to sign in
+                  <Icon name="arrow_back" size={14} tone="inherit" />
+                  <span>Back to sign in</span>
                 </Link>
               </div>
             </>
