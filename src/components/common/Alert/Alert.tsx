@@ -5,6 +5,8 @@
  * Uses Tailwind CSS.
  */
 
+import { Icon } from '@components/common/Icon';
+
 export type AlertVariant = 'info' | 'success' | 'warning' | 'error';
 
 export interface AlertProps {
@@ -20,40 +22,8 @@ export interface AlertProps {
 }
 
 const iconMap: Record<AlertVariant, React.ReactNode> = {
-  info: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <text x="10" y="13" textAnchor="middle" fontSize="12" fontWeight="bold" fill="currentColor">
-        i
-      </text>
-    </svg>
-  ),
-  success: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M10 18A8 8 0 1 0 10 2a8 8 0 0 0 0 16zm3.5-10.5L8.5 12 6.5 10"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  ),
+  info: <Icon name="info" size={20} />,
+  success: <Icon name="check" size={20} />,
   warning: (
     <svg
       width="20"
@@ -66,19 +36,7 @@ const iconMap: Record<AlertVariant, React.ReactNode> = {
       <path d="M10 2L2 16h16L10 2zm0 13a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0-7a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1z" />
     </svg>
   ),
-  error: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 20 20"
-      fill="currentColor"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M6 6l8 8M14 6l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  ),
+  error: <Icon name="close" size={20} />,
 };
 
 const getAlertClasses = (variant: AlertVariant): string => {
@@ -132,19 +90,7 @@ export const Alert: React.FC<AlertProps> = ({
           onClick={onClose}
           aria-label="Close alert"
         >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
+          <Icon name="close" size={16} />
         </button>
       )}
     </div>

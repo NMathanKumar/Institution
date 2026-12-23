@@ -3,6 +3,7 @@
 
 @import './variables.css';
 @import './tailwind.css';
+@import './icons.css';
 
 /* Import fonts from Figma design system */
 @import url('https://fonts.googleapis.com/css2?family=Farro:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
@@ -241,6 +242,21 @@ input:-moz-autofill {
 :root {
   --border: var(--color-border);
   --muted: var(--color-muted);
+}
+
+/* Custom Dropdown <select>: ensure native Chromium/WebView dropdown arrow stays hidden */
+select.idp-select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+}
+
+select.idp-select::-ms-expand {
+  display: none;
+}
+
+select.idp-select::picker-icon {
+  display: none;
 }
 
 /* Accordion/FAQ buttons - suppress orange focus highlights */

@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '@components/common/Icon';
 import { lockBodyScroll, unlockBodyScroll } from './scrollLock';
 
 const FOCUSABLE =
@@ -169,14 +170,7 @@ export const Modal: React.FC<ModalProps> = ({
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                <path
-                  d="M4 4l8 8M12 4l-8 8"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <Icon name="close" size={16} />
             </button>
           </div>
         )}

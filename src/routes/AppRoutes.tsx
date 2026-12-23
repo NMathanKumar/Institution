@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Pages - Auth
 import SignIn from '@/pages/SignIn';
-import RequestAccess from '@/pages/RequestAccess';
+import RequestAccess from '@/pages/RequestAccess/RequestAccess';
 import ForgetPassword from '@/pages/ForgetPassword';
 
 /**

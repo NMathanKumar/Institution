@@ -69,7 +69,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           required={required}
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={describedBy}
-          className={`w-full px-3.5 py-2.75 text-sm font-sans border rounded-lg cursor-pointer transition-all pr-10 appearance-none bg-no-repeat bg-right ${
+          className={`idp-select w-full px-3.5 py-2.75 text-sm font-sans border rounded-lg cursor-pointer transition-all pr-10 appearance-none bg-no-repeat bg-right ${
             value ? 'text-ink' : 'text-slate'
           } ${
             error
@@ -77,6 +77,9 @@ export const Dropdown: React.FC<DropdownProps> = ({
               : 'border-border-default focus:outline-none focus:border-brand-primary focus:ring-3 focus:ring-brand-primary/[0.1]'
           } ${disabled ? 'bg-gray-100 cursor-not-allowed text-gray-600' : 'bg-white'} ${className}`}
           style={{
+            appearance: 'none',
+            WebkitAppearance: 'none',
+            MozAppearance: 'none',
             backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23232D3F' d='M10.293 3.293L6 7.586 1.707 3.293A1 1 0 00.293 4.707l5 5a1 1 0 001.414 0l5-5a1 1 0 10-1.414-1.414z'/%3E%3C/svg%3E")`,
             backgroundPosition: 'right 12px center',
             backgroundSize: '14px',

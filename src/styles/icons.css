@@ -1,0 +1,30 @@
+/* Scoped styles for IDP English Test Icon Suite (Material Symbols Rounded) */
+
+.idp-icon-suite {
+  --idp-icon-primary: #333F48;
+  --idp-icon-secondary: #525C63;
+  --idp-icon-divider: #D6D9DA;
+  --idp-icon-font-family: 'Public Sans', sans-serif;
+}
+
+.material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  flex-shrink: 0;
+  vertical-align: middle;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'liga';
+  user-select: none;
+}

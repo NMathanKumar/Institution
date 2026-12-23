@@ -239,7 +239,10 @@ export const RequestAccess: React.FC<RequestAccessProps> = ({ onSubmit }) => {
             ) : (
               <>
                 <div className="mb-4">
-                  <h1 className="text-xl sm:text-2xl md:text-[22px] font-black text-ink mb-1 m-0 leading-tight">
+                  <h1
+                    className="text-xl sm:text-2xl md:text-[22px] font-bold text-ink mb-1 m-0 leading-tight"
+                    style={{ fontFamily: "'Inter', sans-serif" }}
+                  >
                     Sign up to verify results
                   </h1>
                   <p className="text-xs text-slate m-0">* Mandatory fields</p>
@@ -419,10 +422,10 @@ export const RequestAccess: React.FC<RequestAccessProps> = ({ onSubmit }) => {
                             onClick={() =>
                               setEnglishRequirement((prev) => (prev === band ? '' : band))
                             }
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border border-solid transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
                               isSelected
-                                ? 'bg-brand-primary text-white border-brand-primary'
-                                : 'bg-white text-ink border-border-default hover:border-brand-primary'
+                                ? 'bg-[#00A859] text-white border-[#00A859]'
+                                : 'bg-white text-ink border-border-default hover:border-[#00A859]'
                             }`}
                           >
                             {band}
