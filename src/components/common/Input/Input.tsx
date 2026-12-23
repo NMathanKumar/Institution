@@ -62,7 +62,7 @@ export const Input: React.FC<InputProps> = ({
           {label && (
             <label
               htmlFor={props.id || name}
-              className="font-['Inter'] text-xs font-bold uppercase tracking-[0.66px] text-slate"
+              className="font-sans text-xs font-bold uppercase tracking-[0.66px] text-slate"
             >
               {label}
               {required && <span className="text-brand-primary ml-1">*</span>}

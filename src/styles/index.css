@@ -1,19 +1,9 @@
 /* Global Styles Entry Point - IDP Institution Results Service */
-/* Aligned with IDP design system (Farro headings, Inter body/UI, brand orange tokens) */
+/* Aligned with IDP design system (Public Sans typography, brand orange tokens) */
 
 @import './variables.css';
 @import './tailwind.css';
 @import './icons.css';
-
-/* Import fonts from Figma design system */
-@import url('https://fonts.googleapis.com/css2?family=Farro:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap');
-
-@font-face {
-  font-family: 'Farro';
-  src: url('https://static.figma.com/font/Farro-Regular_1') format('woff2');
-  font-style: normal;
-  font-weight: 400;
-}
 
 /* Base element resets and styles */
 @layer base {
@@ -125,6 +115,7 @@
 
   ::placeholder {
     @apply text-gray-500 opacity-100;
+    font-family: var(--font-family-base);
   }
 }
 
@@ -134,7 +125,7 @@ body,
   height: 100%;
   background: var(--color-surface);
   color: var(--color-ink);
-  font-family: 'Inter', var(--font-family-base);
+  font-family: var(--font-family-base);
   line-height: 1.5;
 }
 
@@ -144,7 +135,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Farro', sans-serif;
+  font-family: var(--font-family-base);
   font-weight: 700 !important;
   letter-spacing: -0.015em;
 }
@@ -152,8 +143,14 @@ h6 {
 button,
 input,
 select,
-textarea {
-  font-family: 'Inter', var(--font-family-base);
+optgroup,
+option,
+textarea,
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-family-base);
 }
 
 button,

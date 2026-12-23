@@ -239,10 +239,7 @@ export const RequestAccess: React.FC<RequestAccessProps> = ({ onSubmit }) => {
             ) : (
               <>
                 <div className="mb-4">
-                  <h1
-                    className="text-xl sm:text-2xl md:text-[22px] font-bold text-ink mb-1 m-0 leading-tight"
-                    style={{ fontFamily: "'Inter', sans-serif" }}
-                  >
+                  <h1 className="font-sans text-xl sm:text-2xl md:text-[22px] font-bold text-ink mb-1 m-0 leading-tight">
                     Sign up to verify results
                   </h1>
                   <p className="text-xs text-slate m-0">* Mandatory fields</p>
@@ -402,7 +399,7 @@ export const RequestAccess: React.FC<RequestAccessProps> = ({ onSubmit }) => {
                   />
 
                   <div className="mb-5">
-                    <div className="font-['Inter'] text-xs font-bold uppercase tracking-[0.66px] text-slate mb-0.5">
+                    <div className="font-sans text-xs font-bold uppercase tracking-[0.66px] text-slate mb-0.5">
                       English proficiency requirement
                     </div>
                     <p className="text-xs text-slate mb-2.5">Minimum band required for admission</p>
